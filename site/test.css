@@ -1,0 +1,73 @@
+/*сброс стандартных отступов браузера для всех элементов */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: rgb(255, 255, 255);
+    /* убираем горизонтальную прокрутку */
+    overflow-x: hidden;
+}
+a {
+ color: rgb(0, 0, 0);
+ text-decoration: none;
+ font-size: 27px;
+ font-style: italic; /* меняет шрифт на курсив */
+ font-weight: 700; /* придает жирность тексту */
+ white-space: nowrap;
+}
+
+ul{
+    list-style: none;
+}
+nav img {
+    width: 200px;
+}
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+ul{
+    display: flex;
+    justify-content: space-around; /*равное растояние в доль оси конейнера*/
+    width: 100%;
+    
+}
+
+
+.photo {
+    /* растягиваем изображение на всю ширину */
+    width: 100%;
+    /* сохраняем пропорции изображения */
+    height: auto;
+    /*убираем подстрочный отступ под картинкой */
+    display: block;
+    margin-top: 0px;
+    object-fit: cover;
+
+}
+
+/* стили для контейнера */
+.container {
+    /* занимаем всю доступную ширину */
+    width: 100%;
+    /* предотвращаем выход за пределы экрана */
+    max-width: 100%;
+    /* убираем внешние отступы */
+    margin: 0;
+    /*  убираем внутренние отступы */
+    padding: 0;
+}
+
+/* стили для div внутри контейнера */
+.container  div {
+    /* убираем все отступы */
+    margin: 0;
+    padding: 0;
+    /* растягиваем на всю ширину контейнера */
+    width: 100%;
+}

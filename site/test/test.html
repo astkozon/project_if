@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Коллекция рецептов</title>
+    
+    <!-- ПОДКЛЮЧАЕМ JQUERY ПРАВИЛЬНО (через CDN) -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    
+    <style>
+        /* ========== ВАШИ СТИЛИ (немного доработаны) ========== */
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f2f2;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+        }
+        h1 {
+            text-align: center;
+        }
+        .form-recipe, .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        input, select, button {
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+        button {
+            background: #2c7da0;
+            color: white;
+            cursor: pointer;
+        }
+        .recipe-card {
+            border: 1px solid #ddd;
+            margin-bottom: 10px;
+            border-radius: 8px;
+        }
+        .recipe-header {
+            background: #ff9f9f;    /* ваш розовый цвет */
+            padding: 12px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+        }
+        .recipe-details {
+            padding: 12px;
+            border-top: 1px solid #eee;
+            display: none;   /* скрываем ингредиенты по умолчанию */
+        }
+        .delete-btn {
+            background: #e63946;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .ingredients-list {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        .empty-message {
+            text-align: center;
+            color: #888;
+            padding: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📖 Коллекция рецептов</h1>
+
+    <!-- БЛОК ДОБАВЛЕНИЯ -->
+    <div class="form-recipe">
+        <input type="text" id="recipeName" placeholder="Название блюда">
+        <select id="recipeCategory">
+            <option value="суп">Суп</option>
+            <option value="салат">Салат</option>
+            <option value="десерт">Десерт</option>
+        </select>
+        <input type="text" id="recipeIngredients" placeholder="Ингредиенты (через запятую)">
+        <button id="addRecipeBtn">Добавить рецепт</button>
+    </div>
+
+    <!-- ФИЛЬТРЫ -->
+    <div class="filters">
+        <select id="filterCategory">
+            <option value="все">Все категории</option>
+            <option value="суп">Суп</option>
+            <option value="салат">Салат</option>
+            <option value="десерт">Десерт</option>
+        </select>
+        <input type="text" id="searchInput" placeholder="Поиск по названию или ингредиенту">
+    </div>
+
+    <!-- КОНТЕЙНЕР ДЛЯ СПИСКА РЕЦЕПТОВ -->
+    <div id="recipesContainer"></div>
+</div>
+
+<script>
+    // ========== ВЕСЬ JS С ПОДРОБНЫМИ КОММЕНТАРИЯМИ ==========
+    
+    // Массив, в котором будем хранить все рецепты
+    let recipes = [];
+
+    // Функция, которая рисует рецепты на экране (с учётом фильтра и поиска)
+    function renderRecipes() {
+        // 1. Получаем выбранную категорию (значение из <select>)
+        let categoryFilter = $('#filterCategory').val();
+        // 2. Получаем текст поиска и переводим в нижний регистр (чтобы искать без учёта регистра)
+        let searchText = $('#searchInput').val().toLowerCase();
+
+        // 3. Фильтруем массив recipes: оставляем только подходящие рецепты
+        let filteredRecipes = recipes.filter(function(recipe) {
+            // Проверка по категории
+            if (categoryFilter !== 'все' && recipe.category !== categoryFilter) {
+                return false; // не подходит по категории
+            }
+            // Проверка по поиску
+            if (searchText !== '') {
+                let nameMatch = recipe.name.toLowerCase().includes(searchText);
+                let ingredientsMatch = recipe.ingredients.toLowerCase().includes(searchText);
+                if (!nameMatch && !ingredientsMatch) {
+                    return false; // не найдено ни в названии, ни в ингредиентах
+                }
+            }
+            return true; // рецепт подходит
+        });
+
+        // 4. Очищаем контейнер, где отображаются рецепты
+        $('#recipesContainer').empty();
+
+        // 5. Если после фильтрации не осталось ни одного рецепта — показываем сообщение
+        if (filteredRecipes.length === 0) {
+            $('#recipesContainer').html('<div class="empty-message">😕 Рецептов не найдено. Добавьте первый!</div>');
+            return;
+        }
+
+        // 6. Проходим по каждому отфильтрованному рецепту и создаём HTML-элементы
+        for (let i = 0; i < filteredRecipes.length; i++) {
+            let recipe = filteredRecipes[i];
+
+            // Разбиваем строку ингредиентов на массив (по запятой) и формируем HTML-список
+            let ingredientsArray = recipe.ingredients.split(',');
+            let ingredientsHtml = '<ul class="ingredients-list">';
+            for (let j = 0; j < ingredientsArray.length; j++) {
+                // .trim() убирает лишние пробелы в начале и конце
+                ingredientsHtml += '<li>' + ingredientsArray[j].trim() + '</li>';
+            }
+            ingredientsHtml += '</ul>';
+
+            // Создаём главную карточку рецепта <div class="recipe-card">
+            let card = $('<div class="recipe-card" data-id="' + recipe.id + '"></div>');
+            
+            // Заголовок (кликабельный)
+            let header = $('<div class="recipe-header">' +
+                            '<span class="recipe-title">' + recipe.name + '</span>' +
+                            '<span class="recipe-category">' + recipe.category + '</span>' +
+                           '</div>');
+            
+            // Блок с деталями (ингредиенты и кнопка удаления)
+            let details = $('<div class="recipe-details">' +
+                            '<h4>📝 Ингредиенты:</h4>' + ingredientsHtml +
+                            '<button class="delete-btn">🗑 Удалить рецепт</button>' +
+                            '</div>');
+            
+            // Собираем карточку: добавляем в неё заголовок и блок деталей
+            card.append(header);
+            card.append(details);
+
+            // 7. Обработчик клика по заголовку: показывает/скрывает блок с ингредиентами
+            header.on('click', function() {
+                // .toggle() — если блок скрыт, показывает; если виден — скрывает.
+                // Чтобы была плавная анимация, можно заменить на .slideToggle(300)
+                details.toggle();
+            });
+
+            // 8. Обработчик кнопки "Удалить рецепт"
+            details.find('.delete-btn').on('click', function(event) {
+                event.stopPropagation(); // не даём клику перейти на заголовок
+                let recipeId = card.data('id'); // получаем id рецепта из атрибута data-id
+                // Создаём новый массив без этого рецепта
+                let newRecipes = [];
+                for (let k = 0; k < recipes.length; k++) {
+                    if (recipes[k].id !== recipeId) {
+                        newRecipes.push(recipes[k]);
+                    }
+                }
+                recipes = newRecipes; // заменяем старый массив новым
+                renderRecipes(); // перерисовываем список
+            });
+
+            // Добавляем готовую карточку в общий контейнер на странице
+            $('#recipesContainer').append(card);
+        }
+    }
+
+    // Функция для добавления нового рецепта (вызывается при клике на кнопку или Enter)
+    function addRecipe() {
+        // Считываем значения из полей и убираем лишние пробелы по краям
+        let name = $('#recipeName').val().trim();
+        let category = $('#recipeCategory').val();
+        let ingredients = $('#recipeIngredients').val().trim();
+
+        // Простые проверки: поля не должны быть пустыми
+        if (name === '') {
+            alert('Пожалуйста, введите название рецепта');
+            return;
+        }
+        if (ingredients === '') {
+            alert('Пожалуйста, введите ингредиенты (через запятую)');
+            return;
+        }
+
+        // Создаём объект нового рецепта
+        let newRecipe = {
+            id: Date.now(),        // уникальный идентификатор (число миллисекунд)
+            name: name,
+            category: category,
+            ingredients: ingredients
+        };
+
+        // Добавляем в массив
+        recipes.push(newRecipe);
+
+        // Очищаем поля ввода
+        $('#recipeName').val('');
+        $('#recipeIngredients').val('');
+
+        // Обновляем отображение списка
+        renderRecipes();
+    }
+
+    // ========== КОД, КОТОРЫЙ ВЫПОЛНЯЕТСЯ ПОСЛЕ ЗАГРУЗКИ СТРАНИЦЫ ==========
+    $(document).ready(function() {
+        // Добавляем несколько демо-рецептов, чтобы список не был пустым
+        recipes = [
+            { id: 1, name: 'Борщ', category: 'суп', ingredients: 'свекла, капуста, картофель, морковь, лук' },
+            { id: 2, name: 'Цезарь', category: 'салат', ingredients: 'курица, салат айсберг, пармезан, сухарики' },
+            { id: 3, name: 'Тирамису', category: 'десерт', ingredients: 'маскарпоне, сахар, кофе, печенье савоярди' }
+        ];
+        renderRecipes();
+
+        // Назначаем обработчик на кнопку "Добавить рецепт"
+        $('#addRecipeBtn').on('click', addRecipe);
+
+        // Чтобы можно было добавить рецепт нажатием Enter в полях ввода
+        $('#recipeName, #recipeIngredients').on('keypress', function(e) {
+            if (e.which === 13) {   // 13 — это клавиша Enter
+                addRecipe();
+            }
+        });
+
+        // При изменении фильтра категории — перерисовываем список
+        $('#filterCategory').on('change', renderRecipes);
+        // При вводе текста в поиск — перерисовываем список (мгновенно)
+        $('#searchInput').on('input', renderRecipes);
+    });
+</script>
+
+</body>
+</html>
